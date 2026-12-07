@@ -1,7 +1,42 @@
 // Floating squares: dragging, scroll-to-zoom, line drawing and motion.
+import { projects } from "./projects.js";
+
 (() => {
   const stage = document.getElementById("stage"), world = document.getElementById("world"), main = document.getElementById("main");
-  const lines = [...document.querySelectorAll("#lines line")], cards = [...document.querySelectorAll(".sq")];
+  const field = document.getElementById("field"), linesSvg = document.getElementById("lines");
+  const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+  /* ── Project squares, built from src/projects.js ── */
+  const projCards = projects.map((p, i) => {
+    const el = document.createElement("div");
+    el.className = `sq sat pv${(i + 1) % 4}`;
+    el.tabIndex = 0;
+    el.setAttribute("role", "group"); el.setAttribute("aria-roledescription", "draggable card");
+    el.setAttribute("aria-label", `${p.name}. Drag to move, or use the arrow keys.`);
+    el.style.setProperty("--i", i);
+    const meta = [p.kind, p.year].filter(Boolean).join(" · ");
+    const link = p.link ? `<p><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">${esc(p.linkLabel || "Visit site")} ↗</a></p>` : "";
+    el.innerHTML = `<div class="float"><div class="face">
+        <p class="label"><span>Project</span><span>${String(i + 1).padStart(2, "0")}</span></p>
+        <p class="title">${esc(p.name)}</p>
+        <div class="more"><p>${esc(p.description)}</p>${link}</div>
+        <div class="rule"></div>
+        <p class="small"><span>${esc(meta)}</span><b aria-hidden="true">↗</b></p>
+      </div></div>`;
+    if (Math.max(...p.name.split(/\s+/).map(w => w.length)) > 8) el.classList.add("longword");
+    field.insertBefore(el, field.querySelector(".deco"));
+    return el;
+  });
+  const n = projects.length;
+  document.getElementById("proj-count").textContent = `${n} project${n === 1 ? "" : "s"}`;
+
+  const cards = [...document.querySelectorAll(".sq")];
+  const homeCards = cards.filter(c => c.classList.contains("home"));
+  const workCard = document.querySelector(".sq-work");
+  // Gold lines: main card to each home card, and the Projects card to each of its project squares.
+  const pairs = [...homeCards.map(c => [main, c]), ...projCards.map(c => [workCard, c])];
+  linesSvg.innerHTML = pairs.map(() => "<line></line>").join("");
+  const lines = [...linesSvg.querySelectorAll("line")];
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let z = 10, k = 1;
 
@@ -30,11 +65,10 @@
   }
   function draw() {
     align();
-    const [mx, my] = center(main);
-    cards.forEach((c, i) => {
-      const [x, y] = center(c.querySelector(".float"));
-      lines[i].setAttribute("x1", mx); lines[i].setAttribute("y1", my);
-      lines[i].setAttribute("x2", x); lines[i].setAttribute("y2", y);
+    pairs.forEach(([a, b], i) => {
+      const [x1, y1] = center(a === main ? main : a.querySelector(".float")), [x2, y2] = center(b.querySelector(".float"));
+      lines[i].setAttribute("x1", x1); lines[i].setAttribute("y1", y1);
+      lines[i].setAttribute("x2", x2); lines[i].setAttribute("y2", y2);
     });
   }
 
@@ -45,21 +79,97 @@
     o.x = Math.min(Math.max(x, h - bx), W - h - bx);
     o.y = Math.min(Math.max(y, h - by), H - h - by);
     el.style.setProperty("--dx", o.x + "px"); el.style.setProperty("--dy", o.y + "px");
+    if (el === workCard) layoutSats();
     draw();
   }
+  /* ── Each visitor's own arrangement, kept in their browser ──
+     Where a visitor drags the squares is saved on their own device only, so every visitor
+     can have a different layout. It is stored as a share of the page size, so it still fits
+     if the window changes size. "Reset layout" in the footer puts everything back. */
+  const LAYOUT_KEY = "portfolio-layout-v1";
+  const cardId = c => c.classList.contains("sat")
+    ? "project:" + projects[projCards.indexOf(c)].name
+    : ["sq-work", "sq-resume", "sq-hello", "sq-web"].find(k => c.classList.contains(k));
+  function saveLayout() {
+    const W = world.offsetWidth || 1, H = world.offsetHeight || 1, saved = {};
+    cards.forEach(c => { if (c._o && (c._o.x || c._o.y)) saved[cardId(c)] = [+(c._o.x / W).toFixed(4), +(c._o.y / H).toFixed(4)]; });
+    try {
+      if (Object.keys(saved).length) localStorage.setItem(LAYOUT_KEY, JSON.stringify(saved));
+      else localStorage.removeItem(LAYOUT_KEY);
+    } catch (err) { /* storage blocked: the layout just won't be remembered */ }
+    resetBtn.hidden = !Object.keys(saved).length;
+  }
+  function restoreLayout() {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(LAYOUT_KEY) || "null"); } catch (err) { saved = null; }
+    if (!saved || typeof saved !== "object") return;
+    const W = world.offsetWidth, H = world.offsetHeight;
+    const apply = c => {
+      const v = saved[cardId(c)];
+      if (Array.isArray(v) && v.length === 2 && v.every(Number.isFinite)) place(c, v[0] * W, v[1] * H);
+    };
+    homeCards.forEach(apply);   // the Projects card first, so its project squares cluster around its new spot
+    layoutSats();
+    projCards.forEach(apply);
+    resetBtn.hidden = !Object.keys(saved).length;
+  }
+  const resetBtn = document.getElementById("reset-layout");
+  resetBtn.addEventListener("click", () => {
+    try { localStorage.removeItem(LAYOUT_KEY); } catch (err) { /* nothing to clear */ }
+    go(0);
+    cards.forEach(c => {
+      if (!c._o.x && !c._o.y) return;
+      c.classList.add("snap"); c._o.x = 0; c._o.y = 0;
+      c.style.setProperty("--dx", "0px"); c.style.setProperty("--dy", "0px");
+    });
+    layoutSats();
+    setTimeout(() => { cards.forEach(c => c.classList.remove("snap")); buildOrder(); draw(); }, 420);
+    resetBtn.hidden = true;
+  });
+
   function goHome(el) {
     if (!el._o.x && !el._o.y) return;
     el.classList.add("snap"); el._o.x = 0; el._o.y = 0;
     el.style.setProperty("--dx", "0px"); el.style.setProperty("--dy", "0px");
-    setTimeout(() => { el.classList.remove("snap"); if (step) zoomTo(step, true); }, 420);
+    if (el === workCard) layoutSats();
+    if (el.classList.contains("sat")) el._o = { x: 0, y: 0 };
+    setTimeout(() => { el.classList.remove("snap"); buildOrder(); saveLayout(); if (step) zoomTo(step, true); }, 420);
   }
 
-  /* ── Zoom steps: overview, then top, left, bottom, right ── */
-  const ORDER = [null, ".sq-work", ".sq-resume", ".sq-hello", ".sq-web"].map(q => q && document.querySelector(q));
-  const NAMES = ["Overview", "Projects", "Résumé", "Contact", "Coursework"];
+  /* ── Zoom steps: overview, then the cards in reading order of where they sit now ── */
+  // Overview, the Projects cluster, each project, then Résumé, Contact and Coursework.
+  const CLUSTER = { cluster: true };
+  let ORDER = [null], NAMES = ["Overview"];
+  const NAME_OF = { "sq-resume": "Résumé", "sq-hello": "Contact", "sq-web": "Coursework" };
+  /* Scroll order follows where the cards are: the left side of the main card from top to bottom,
+     then the right side from top to bottom. Drag a card to the top left and it becomes the first stop.
+     The Projects card brings its project squares along right after it. */
+  function buildOrder() {
+    const cur = ORDER[step];
+    // Left of the divider first (top to bottom), then right of it (top to bottom).
+    const readingOrder = (list, divider) => list
+      .map(c => { const [x, y] = center(c); return { c, side: x < divider ? 0 : 1, y }; })
+      .sort((a, b) => a.side - b.side || a.y - b.y)
+      .map(o => o.c);
+    const sorted = readingOrder(homeCards, center(main)[0]);
+    // The project squares follow the same page-wide rule (left side of the main card first),
+    // so dragging one changes its turn too.
+    const projOrder = readingOrder(projCards, center(main)[0]);
+    ORDER = [null]; NAMES = ["Overview"];
+    for (const c of sorted) {
+      if (c === workCard) { ORDER.push(CLUSTER, ...projOrder); NAMES.push("Projects", ...projOrder.map(c => projects[projCards.indexOf(c)].name)); }
+      else { ORDER.push(c); NAMES.push(NAME_OF[[...c.classList].find(k => NAME_OF[k])] || "Card"); }
+    }
+    step = cur ? Math.max(0, ORDER.indexOf(cur)) : 0;
+    setSteps();
+  }
+  const indexOf = el => (el === workCard ? 1 : ORDER.indexOf(el));
   const steps = document.getElementById("steps");
-  steps.innerHTML = NAMES.map((n, i) => `<button type="button" aria-label="${n}" data-i="${i}"></button>`).join("");
-  steps.querySelectorAll("button").forEach(b => b.addEventListener("click", () => go(+b.dataset.i)));
+  function setSteps() {
+    steps.innerHTML = NAMES.map((n, i) => `<button type="button" aria-label="${esc(n)}" data-i="${i}"></button>`).join("");
+    steps.querySelectorAll("button").forEach(b => b.addEventListener("click", () => go(+b.dataset.i)));
+    steps.querySelectorAll("button").forEach((b, j) => b.setAttribute("aria-current", j === step));
+  }
   let step = 0, lockUntil = 0;
   const toContact = () => go(ORDER.indexOf(document.querySelector(".sq-hello")));
   document.getElementById("to-contact").addEventListener("click", toContact);
@@ -84,9 +194,28 @@
     cards.forEach(c => { if (!c.classList.contains("focus") && !c.classList.contains("morph")) c._base = c.offsetWidth; });
     cards.forEach(c => c.classList.toggle("focus", c === el));
     world.classList.toggle("zoomed", !!el);
+    world.classList.toggle("cluster", el === CLUSTER);
     steps.querySelectorAll("button").forEach((b, j) => b.setAttribute("aria-current", j === i));
     if (!quiet) { cards.forEach(c => c.classList.add("morph")); clearTimeout(morphT); morphT = setTimeout(() => cards.forEach(c => c.classList.remove("morph")), 1000); }
     if (!el) { k = 1; world.style.transform = ""; world.style.setProperty("--k", 1); return; }
+    if (el === CLUSTER) {
+      // Camera: glide in until the Projects card and its project squares fill the view.
+      // Use each card's resting size, so a card that is still shrinking back doesn't skew the framing.
+      // Project squares dragged far away from the Projects card are left out of the framing,
+      // so the camera always moves in on the group instead of staying zoomed out.
+      const box = c => { const [x, y] = center(c), w = c._base || c.offsetWidth; return { x: x - w / 2, y: y - w / 2, w, h: w, cx: x, cy: y }; };
+      const wb = box(workCard), reach = wb.w * 2.6;
+      const rs = [wb, ...projCards.map(box).filter(r => Math.hypot(r.cx - wb.cx, r.cy - wb.cy) <= reach)];
+      const l = Math.min(...rs.map(r => r.x)), t = Math.min(...rs.map(r => r.y));
+      const r = Math.max(...rs.map(r => r.x + r.w)), b = Math.max(...rs.map(r => r.y + r.h));
+      const W = world.offsetWidth, H = world.offsetHeight;
+      k = Math.min(2.4, (W * .78) / (r - l), (H * .78) / (b - t));
+      let fx = (l + r) / 2, fy = (t + b) / 2;
+      if (k < 1.5) { k = 1.5; fx = wb.cx; fy = wb.cy; }
+      world.style.setProperty("--k", k);
+      world.style.transform = `translate(${W / 2 - fx * k}px, ${H / 2 - fy * k}px) scale(${k})`;
+      return;
+    }
     // Camera: fly toward the card, like the zoom version.
     const [cx, cy] = center(el), W = world.offsetWidth, H = world.offsetHeight, size = el._base || 150, narrow = innerWidth <= 760;
     k = Math.min(2.6, (H * .62) / size, (W * .66) / size);
@@ -103,6 +232,50 @@
     if (i === step) return;
     step = i; lockUntil = performance.now() + (calm ? 150 : 850);
     zoomTo(step);
+  }
+
+  /* Place the project squares in a cluster around the Projects card: try spots on rings around it,
+     keep them on screen and clear of the main card, the other cards and each other, nearest ring first. */
+  function layoutSats() {
+    if (!n) return;
+    const f = rel(field.getBoundingClientRect()), m = rel(main.getBoundingClientRect());
+    const others = homeCards.filter(c => c !== workCard).map(c => rel(c.getBoundingClientRect()));
+    let s0 = n <= 3 ? 10.5 : n <= 5 ? 9.5 : n <= 8 ? 8 : 7;
+    for (let attempt = 0; attempt < 8; attempt++, s0 *= .9) {
+      projCards.forEach(c => c.style.setProperty("--s", s0.toFixed(2)));
+      const em = parseFloat(getComputedStyle(projCards[0]).fontSize) || 14;
+      const size = s0 * em, g = Math.max(10, size * .14), half = size / 2;
+      const wr = rel(workCard.getBoundingClientRect()), cx = wr.x - f.x + wr.w / 2, cy = wr.y - f.y + wr.h / 2;
+      const hit = (x, y, r) => x + half + g > r.x - f.x && x - half - g < r.x - f.x + r.w && y + half + g > r.y - f.y && y - half - g < r.y - f.y + r.h;
+      const cands = [];
+      for (let ring = 0; ring < 4; ring++) {
+        const R = wr.w / 2 * 1.08 + half + g + ring * (size + g);
+        for (let a = 0; a < 360; a += 8) {
+          const x = cx + R * Math.cos(a * Math.PI / 180), y = cy + R * Math.sin(a * Math.PI / 180);
+          if (x < half + 4 || x > f.w - half - 4 || y < half + 4 || y > f.h - half - 4) continue;
+          if (hit(x, y, m) || hit(x, y, wr) || others.some(o => hit(x, y, o))) continue;
+          cands.push([x, y, ring]);
+        }
+      }
+      const picked = [];
+      while (picked.length < n) {
+        let best = null, bestScore = -Infinity;
+        for (const c of cands) {
+          if (picked.some(p => Math.abs(p[0] - c[0]) < size + g && Math.abs(p[1] - c[1]) < size + g)) continue;
+          const spread = picked.length ? Math.min(...picked.map(p => Math.hypot(p[0] - c[0], p[1] - c[1]))) : 0;
+          const score = Math.min(spread, (size + g) * 1.6) - c[2] * (size + g) * 1.2;
+          if (score > bestScore) { bestScore = score; best = c; }
+        }
+        if (!best) break;
+        picked.push(best);
+      }
+      if (picked.length < n) continue;
+      // First project in the list takes the earliest spot in the scroll order: left side first, then right.
+      const mxf = m.x - f.x + m.w / 2;
+      picked.sort((p, q) => (p[0] >= mxf) - (q[0] >= mxf) || p[1] - q[1]);
+      projCards.forEach((c, i) => { c.style.setProperty("--x", picked[i][0] / f.w); c.style.setProperty("--y", picked[i][1] / f.h); });
+      return;
+    }
   }
 
   let acc = 0;
@@ -137,7 +310,7 @@
     el._o = { x: 0, y: 0 };
     let st = null;
     el.addEventListener("pointerdown", e => {
-      if (e.button > 0 || e.target.closest(".close") || el.classList.contains("focus")) return;
+      if (e.button > 0 || e.target.closest(".close, a") || el.classList.contains("focus")) return;
       el.classList.remove("snap");
       st = { px: e.clientX, py: e.clientY, ox: el._o.x, oy: el._o.y, moved: false };
       el.setPointerCapture(e.pointerId);
@@ -148,34 +321,37 @@
       if (!st.moved) { if (Math.hypot(dx, dy) * k < 4) return; st.moved = true; el.classList.add("dragging"); el.style.zIndex = ++z; }
       place(el, st.ox + dx, st.oy + dy);
     });
-    const end = () => {
+    const end = e => {
       if (!st) return;
       const moved = st.moved; st = null; el.classList.remove("dragging");
-      if (!moved) { const i = ORDER.indexOf(el); if (i !== step) go(i); return; }   // a click zooms to the card
+      if (!moved) { if (e.target.closest("a")) return; const i = indexOf(el); if (i !== step) go(i); return; }   // a click zooms to the card
       if (Math.hypot(el._o.x, el._o.y) < center(el)[2] * .22) goHome(el);
-      else if (step) zoomTo(step, true);
+      else { buildOrder(); saveLayout(); if (step) zoomTo(step, true); }
     };
     el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
     el.addEventListener("dblclick", () => goHome(el));
     el.addEventListener("keydown", e => {
       const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], n = (e.shiftKey ? 5 : 1) * 16;
-      if (d) { e.preventDefault(); el.style.zIndex = ++z; place(el, el._o.x + d[0] * n, el._o.y + d[1] * n); }
+      if (d) { e.preventDefault(); el.style.zIndex = ++z; place(el, el._o.x + d[0] * n, el._o.y + d[1] * n); buildOrder(); saveLayout(); }
       else if (e.key === "Escape") { if (el._o.x || el._o.y) goHome(el); else go(0); }
+      else if (e.key === "Enter" && e.target === el) { const i = indexOf(el); if (i > 0 && i !== step) go(i); }
     });
   });
 
   const refresh = () => {
-    cards.forEach(el => { if (!el.classList.contains("focus")) place(el, el._o.x, el._o.y); });
+    homeCards.forEach(el => { if (!el.classList.contains("focus")) place(el, el._o.x, el._o.y); });
+    if (!step) layoutSats();
+    buildOrder();
     if (step) zoomTo(step, true);
     draw();
   };
   new ResizeObserver(refresh).observe(stage);
   document.fonts && document.fonts.ready.then(draw);
+  layoutSats(); restoreLayout(); buildOrder();
   zoomTo(0); draw();
 
   /* Text cards drift inside a small box around their spot. The plain and clear squares roam the whole
      stage, bouncing off its edges and off the main card, so nothing but the text cards ever covers it. */
-  const field = document.getElementById("field");
   const items = [...document.querySelectorAll(".float")].map(el => {
     const a = Math.random() * Math.PI * 2, sp = 7 + Math.random() * 5;
     return { el, R: 9, x: (Math.random() - .5) * 8, y: (Math.random() - .5) * 8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp };

@@ -203,6 +203,7 @@ h1 { font: 400 5.6em/.92 var(--display); letter-spacing: -.012em; color: var(--c
 .bottom { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1em 2em; flex-wrap: wrap; padding: 1.3em 0 1.5em; font-size: max(.9em, 10.5px); color: var(--muted); border-top: 1px solid rgba(176, 138, 62, .3); }
 .bottom .hint { text-align: center; }
 .bottom .links { letter-spacing: .1em; font-size: .92em; display: flex; gap: .9em; color: #4a2b2b; }
+.bottom .reset { margin-left: .8em; font: inherit; color: var(--crimson); background: none; border: 0; padding: .3em 0; cursor: pointer; text-decoration: underline; text-underline-offset: .25em; }
 .bottom .links a { color: inherit; text-decoration: none; }
 .bottom .links a:hover { text-decoration: underline; text-underline-offset: .3em; }
 .bottom .links a + a::before { content: "/"; margin-right: .9em; color: var(--gold); }
@@ -232,4 +233,19 @@ h1 { font: 400 5.6em/.92 var(--display); letter-spacing: -.012em; color: var(--c
   .bottom > span:first-child { display: none; }
   .bottom .hint { text-align: left; }
 }
+/* ── Project squares: small satellites clustered around the Projects card ── */
+.sq.sat:not(.focus) { width: calc(var(--s) * 1em); height: calc(var(--s) * 1em); }
+.sq.sat .title { font-size: 1.85em; overflow-wrap: normal; word-break: normal; hyphens: manual; }
+.sq.sat.longword:not(.focus) .title { font-size: 1.1em; }
+.sq.sat:not(.focus) .face { padding: .85em; gap: .35em; }
+.sq.sat:not(.focus) .label { font-size: max(.55em, 7.5px); }
+.sq.sat:not(.focus) .title { font-size: 1.3em; line-height: 1.05; }
+.sq.sat:not(.focus) .small, .sq.sat:not(.focus) .rule, .sq.sat:not(.focus) .more { display: none; }
+.sq.sat .more a { color: inherit; font-weight: 500; text-underline-offset: .25em; }
+.world.zoomed.cluster .sq.sq-work:not(.focus) .face, .world.zoomed.cluster .sq.sat:not(.focus) .face { opacity: 1; }
+.world.cluster .lines { opacity: .9; }
+.pv0 .face { background: #a8212f; color: #fff; } .pv0 .label, .pv0 .small { color: rgba(255,255,255,.8); }
+.pv1 .face { background: var(--sand); color: var(--crimson); } .pv1 .label { color: var(--gold); } .pv1 .small { color: var(--muted); }
+.pv2 .face { background: var(--card); color: var(--crimson); border-top: .3em solid var(--crimson); } .pv2 .label { color: var(--gold); } .pv2 .small { color: var(--muted); }
+.pv3 .face { background: var(--crimson-deep); color: #fff; } .pv3 .label, .pv3 .small { color: #f0c3c6; }
 @media (prefers-reduced-motion: reduce) { .sq.morph { transition: none; } .sq.focus .more { animation: none; } .world { transition: none; } .float, .deco { animation: none; } .sq.snap { transition: none; } .face { transition: none; } }

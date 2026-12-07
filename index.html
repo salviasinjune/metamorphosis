@@ -34,7 +34,7 @@
 
   <main class="stage" id="stage">
     <div class="world" id="world">
-    <svg class="lines" id="lines" aria-hidden="true"><line></line><line></line><line></line><line></line></svg>
+    <svg class="lines" id="lines" aria-hidden="true"></svg>
 
     <article class="main-card" id="main">
       <p class="eyebrow"><i></i>Portfolio</p>
@@ -75,21 +75,15 @@
     </article>
 
     <div class="field" id="field">
-      <div class="sq sq-work" tabindex="0" role="group" aria-roledescription="draggable card" aria-label="Projects. Drag to move, or use the arrow keys. Escape puts it back.">
+      <div class="sq home sq-work" tabindex="0" role="group" aria-roledescription="draggable card" aria-label="Projects. Drag to move, or use the arrow keys.">
         <div class="float"><div class="face">
           <p class="label"><span>Selected work</span><span>01</span></p>
           <p class="title">Projects</p>
-          <div class="more">
-            <ul class="list">
-              <li><h4>Arknights Event Calendar</h4><p>A timeline that compares Arknights events on the Chinese release with their later Global release. Tap any event to see both sets of dates side by side.</p><a href="https://arknightseventcalendar.pages.dev" target="_blank" rel="noopener noreferrer">Visit site ↗</a></li>
-              <li><h4>Project name</h4><p>Placeholder: describe what this project does and who it is for in one or two sentences.</p></li>
-              <li><h4>Another project</h4><p>Placeholder: mention what you built, what you learned, or what problem it solves.</p></li>
-            </ul></div>
           <div class="rule"></div>
-          <p class="small"><span>3 projects</span><b aria-hidden="true">↗</b></p>
+          <p class="small"><span id="proj-count">Projects</span><b aria-hidden="true">↗</b></p>
         </div></div>
       </div>
-      <div class="sq sq-web" tabindex="0" role="group" aria-roledescription="draggable card" aria-label="Coursework. Drag to move, or use the arrow keys. Escape puts it back.">
+      <div class="sq home sq-web" tabindex="0" role="group" aria-roledescription="draggable card" aria-label="Coursework. Drag to move, or use the arrow keys. Escape puts it back.">
         <div class="float"><div class="face">
           <p class="label"><span>Coursework</span><span>02</span></p>
           <p class="title">Coursework</p>
@@ -103,7 +97,7 @@
           <p class="small"><span>3 courses</span><b aria-hidden="true">↗</b></p>
         </div></div>
       </div>
-      <div class="sq sq-hello" tabindex="0" role="group" aria-roledescription="draggable card" aria-label="Contact. Drag to move, or use the arrow keys. Escape puts it back.">
+      <div class="sq home sq-hello" tabindex="0" role="group" aria-roledescription="draggable card" aria-label="Contact. Drag to move, or use the arrow keys. Escape puts it back.">
         <div class="float"><div class="face">
           <p class="label"><span>Have something in mind?</span></p>
           <p class="title">Get in touch.</p>
@@ -117,7 +111,7 @@
           <p class="small"><span>you@example.com</span><b aria-hidden="true">↗</b></p>
         </div></div>
       </div>
-      <div class="sq sq-resume" tabindex="0" role="group" aria-roledescription="draggable card" aria-label="Résumé. Drag to move, or use the arrow keys. Escape puts it back.">
+      <div class="sq home sq-resume" tabindex="0" role="group" aria-roledescription="draggable card" aria-label="Résumé. Drag to move, or use the arrow keys. Escape puts it back.">
         <div class="float"><div class="face">
           <p class="label"><span>Résumé</span><span>03</span></p>
           <p class="title">Résumé</p>
@@ -144,7 +138,7 @@
 
   <footer class="bottom">
     <span>© 2026 Zehao Cao</span>
-    <span class="hint">Scroll to zoom through the squares · drag one to rearrange</span>
+    <span class="hint">Scroll to zoom through the squares · drag one to rearrange <button type="button" class="reset" id="reset-layout" hidden>Reset layout</button></span>
     <span class="links"><a href="https://github.com/salviasinjune" target="_blank" rel="noopener noreferrer">GITHUB</a><a href="https://www.linkedin.com/in/zehao-cao" target="_blank" rel="noopener noreferrer">LINKEDIN</a><a href="#" id="footer-email">EMAIL</a></span>
   </footer>
 </div>
