@@ -163,7 +163,7 @@ import { projects } from "./projects.js";
     step = cur ? Math.max(0, ORDER.indexOf(cur)) : 0;
     setSteps();
   }
-  const indexOf = el => (el === workCard ? 1 : ORDER.indexOf(el));
+  const indexOf = el => ORDER.indexOf(el === workCard ? CLUSTER : el);
   const steps = document.getElementById("steps");
   function setSteps() {
     steps.innerHTML = NAMES.map((n, i) => `<button type="button" aria-label="${esc(n)}" data-i="${i}"></button>`).join("");
