@@ -166,7 +166,7 @@ import { projects } from "./projects.js";
   const indexOf = el => ORDER.indexOf(el === workCard ? CLUSTER : el);
   const steps = document.getElementById("steps");
   function setSteps() {
-    steps.innerHTML = NAMES.map((n, i) => `<button type="button" aria-label="${esc(n)}" data-i="${i}"></button>`).join("");
+    steps.innerHTML = NAMES.map((n, i) => `<button type="button" aria-label="${esc(n)}" title="${esc(n)}" data-i="${i}"></button>`).join("");
     steps.querySelectorAll("button").forEach(b => b.addEventListener("click", () => go(+b.dataset.i)));
     steps.querySelectorAll("button").forEach((b, j) => b.setAttribute("aria-current", j === step));
   }
@@ -278,18 +278,25 @@ import { projects } from "./projects.js";
     }
   }
 
-  let acc = 0;
+  /* One scroll gesture moves one stop. A fast flick, a spun mouse wheel or a trackpad's
+     coasting all arrive as a burst of wheel events; once a burst has moved a stop, the rest
+     of it is ignored until the scrolling pauses briefly, so it can't overshoot. */
+  const PAUSE = 200;            // ms of quiet that ends a gesture
+  let acc = 0, lastWheel = 0, gestureDone = false;
   addEventListener("wheel", e => {
+    const now = performance.now();
+    if (now - lastWheel > PAUSE) { gestureDone = false; acc = 0; }
+    lastWheel = now;
     // Let the open card's own text scroll first, then move to the next card.
     const m = e.target.closest && e.target.closest(".sq.focus .more");
     if (m && m.scrollHeight > m.clientHeight + 1) {
       const down = e.deltaY > 0;
-      if ((down && m.scrollTop + m.clientHeight < m.scrollHeight - 1) || (!down && m.scrollTop > 0)) { acc = 0; return; }
+      if ((down && m.scrollTop + m.clientHeight < m.scrollHeight - 1) || (!down && m.scrollTop > 0)) { acc = 0; gestureDone = true; return; }
     }
     e.preventDefault();
-    if (performance.now() < lockUntil) { acc = 0; return; }
+    if (gestureDone || now < lockUntil) { acc = 0; return; }
     acc += e.deltaY;
-    if (Math.abs(acc) > 50) { go(step + Math.sign(acc)); acc = 0; }
+    if (Math.abs(acc) > 40) { go(step + Math.sign(acc)); acc = 0; gestureDone = true; }
   }, { passive: false });
   let ty = null;
   addEventListener("touchstart", e => { ty = e.target.closest(".sq, .steps") ? null : e.touches[0].clientY; }, { passive: true });
