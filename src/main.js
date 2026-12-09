@@ -73,8 +73,22 @@ import { projects } from "./projects.js";
   }
 
   /* Move a card by an offset from its home spot, kept inside the stage. */
+  const EDGE = 12;
+  /* A project square's spot is its base position (--x, --y, from the cluster layout) plus any
+     offset from the visitor dragging it. Whenever the base moves, pull the offset back in so the
+     square can't end up partly off the page. Works from the target spot, not the mid-glide one. */
+  function fitSat(c, bx, by) {
+    const fw = field.offsetWidth, fh = field.offsetHeight, half = c.offsetWidth / 2 + EDGE;
+    bx = Math.min(Math.max(bx, half), fw - half); by = Math.min(Math.max(by, half), fh - half);
+    c.style.setProperty("--x", bx / fw); c.style.setProperty("--y", by / fh);
+    const o = c._o || (c._o = { x: 0, y: 0 });
+    o.x = Math.min(Math.max(o.x, half - bx), fw - half - bx);
+    o.y = Math.min(Math.max(o.y, half - by), fh - half - by);
+    c.style.setProperty("--dx", o.x + "px"); c.style.setProperty("--dy", o.y + "px");
+  }
   function place(el, x, y) {
-    const o = el._o, [cx, cy, size] = center(el), bx = cx - o.x, by = cy - o.y, h = size / 2;
+    // Keep the whole card on screen, with room for its gentle floating drift (EDGE).
+    const o = el._o, [cx, cy, size] = center(el), bx = cx - o.x, by = cy - o.y, h = size / 2 + EDGE;
     const W = world.offsetWidth, H = world.offsetHeight;
     o.x = Math.min(Math.max(x, h - bx), W - h - bx);
     o.y = Math.min(Math.max(y, h - by), H - h - by);
@@ -96,10 +110,8 @@ import { projects } from "./projects.js";
     const fw = field.offsetWidth, fh = field.offsetHeight, f = workCard._follow;
     const ddx = workCard._o.x - f.o.x, ddy = workCard._o.y - f.o.y;
     projCards.forEach((c, i) => {
-      const half = c.offsetWidth / 2, [x, y] = f.at[i];
-      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-      c.style.setProperty("--x", Math.min(Math.max(x + ddx, half), fw - half) / fw);
-      c.style.setProperty("--y", Math.min(Math.max(y + ddy, half), fh - half) / fh);
+      const [x, y] = f.at[i];
+      if (Number.isFinite(x) && Number.isFinite(y)) fitSat(c, x + ddx, y + ddy);
     });
   }
   /* ── Each visitor's own arrangement, kept in their browser ──
@@ -293,7 +305,7 @@ import { projects } from "./projects.js";
       // First project in the list takes the earliest spot in the scroll order: left side first, then right.
       const mxf = m.x - f.x + m.w / 2;
       picked.sort((p, q) => (p[0] >= mxf) - (q[0] >= mxf) || p[1] - q[1]);
-      projCards.forEach((c, i) => { c.style.setProperty("--x", picked[i][0] / f.w); c.style.setProperty("--y", picked[i][1] / f.h); });
+      projCards.forEach((c, i) => fitSat(c, picked[i][0], picked[i][1]));
       return;
     }
   }
