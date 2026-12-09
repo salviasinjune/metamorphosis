@@ -79,8 +79,28 @@ import { projects } from "./projects.js";
     o.x = Math.min(Math.max(x, h - bx), W - h - bx);
     o.y = Math.min(Math.max(y, h - by), H - h - by);
     el.style.setProperty("--dx", o.x + "px"); el.style.setProperty("--dy", o.y + "px");
-    if (el === workCard) layoutSats();
+    if (el === workCard) { if (el._follow) followSats(); else layoutSats(); }
     draw();
+  }
+  /* While the Projects card is being dragged, its project squares keep their arrangement and
+     drift along behind it (the CSS gives them a soft, trailing glide). They only rearrange into
+     new free spots once the card is dropped, and they glide there too instead of jumping. */
+  function startFollow() {
+    const fw = field.offsetWidth, fh = field.offsetHeight;
+    workCard._follow = {
+      o: { x: workCard._o.x, y: workCard._o.y },
+      at: projCards.map(c => [parseFloat(c.style.getPropertyValue("--x")) * fw, parseFloat(c.style.getPropertyValue("--y")) * fh]),
+    };
+  }
+  function followSats() {
+    const fw = field.offsetWidth, fh = field.offsetHeight, f = workCard._follow;
+    const ddx = workCard._o.x - f.o.x, ddy = workCard._o.y - f.o.y;
+    projCards.forEach((c, i) => {
+      const half = c.offsetWidth / 2, [x, y] = f.at[i];
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      c.style.setProperty("--x", Math.min(Math.max(x + ddx, half), fw - half) / fw);
+      c.style.setProperty("--y", Math.min(Math.max(y + ddy, half), fh - half) / fh);
+    });
   }
   /* ── Each visitor's own arrangement, kept in their browser ──
      Where a visitor drags the squares is saved on their own device only, so every visitor
@@ -325,12 +345,17 @@ import { projects } from "./projects.js";
     el.addEventListener("pointermove", e => {
       if (!st) return;
       const dx = (e.clientX - st.px) / k, dy = (e.clientY - st.py) / k;
-      if (!st.moved) { if (Math.hypot(dx, dy) * k < 4) return; st.moved = true; el.classList.add("dragging"); el.style.zIndex = ++z; }
+      if (!st.moved) {
+        if (Math.hypot(dx, dy) * k < 4) return;
+        st.moved = true; el.classList.add("dragging"); el.style.zIndex = ++z;
+        if (el === workCard) startFollow();
+      }
       place(el, st.ox + dx, st.oy + dy);
     });
     const end = e => {
       if (!st) return;
       const moved = st.moved; st = null; el.classList.remove("dragging");
+      if (el === workCard && el._follow) { el._follow = null; layoutSats(); draw(); }
       if (!moved) { if (e.target.closest("a")) return; const i = indexOf(el); if (i !== step) go(i); return; }   // a click zooms to the card
       if (Math.hypot(el._o.x, el._o.y) < center(el)[2] * .22) goHome(el);
       else { buildOrder(); saveLayout(); if (step) zoomTo(step, true); }

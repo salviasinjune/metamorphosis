@@ -88,7 +88,7 @@ h1 { font: 400 5.6em/.92 var(--display); letter-spacing: -.012em; color: var(--c
 .btn:hover { background: #8d1827; }
 .rose-icon { display: inline-flex; width: max(2.6em, 26px); height: max(3.4em, 34px); margin: -1.6em 0 -.5em; }
 .rose-icon svg { width: 100%; height: 100%; display: block; }
-.rose-icon.bfly { width: max(3.8em, 38px); height: max(3.3em, 33px); margin: -1.3em 0 -.4em; }
+.rose-icon.bfly { width: max(3.8em, 38px); height: max(3.3em, 33px); margin: -1.3em 0 -.4em; translate: 1.9em 1.4em; }
 .bfly svg { transform-origin: 50% 50%; animation: flap 2.6s ease-in-out infinite; }
 @keyframes flap { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.78); } }
 @media (prefers-reduced-motion: reduce) { .bfly svg { animation: none; } }
@@ -212,6 +212,7 @@ h1 { font: 400 5.6em/.92 var(--display); letter-spacing: -.012em; color: var(--c
 @media (max-width: 760px) {
   :root { --u: min(calc((100vw - 32px) / 35.7), 1.12svh); }
   .top .center { display: none; }
+  .rose-icon.bfly { translate: .9em .5em; }
   .top { padding: 1em 0 .6em; font-size: 11px; }
   .top .open { font-size: 10px; }
   .world { display: flex; flex-direction: column; gap: .8em; }
@@ -235,6 +236,9 @@ h1 { font: 400 5.6em/.92 var(--display); letter-spacing: -.012em; color: var(--c
 }
 /* ── Project squares: small satellites clustered around the Projects card ── */
 .sq.sat:not(.focus) { width: calc(var(--s) * 1em); height: calc(var(--s) * 1em); }
+/* Project squares glide to new spots and trail softly behind the Projects card when it is dragged. */
+.sq.sat { transition: left .9s cubic-bezier(.45, .05, .25, 1), top .9s cubic-bezier(.45, .05, .25, 1); }
+.sq.sat.dragging { transition: none; }
 .sq.sat .title { font-size: 1.85em; overflow-wrap: normal; word-break: normal; hyphens: manual; }
 .sq.sat.longword:not(.focus) .title { font-size: 1.1em; }
 .sq.sat:not(.focus) .face { padding: .85em; gap: .35em; }
@@ -248,4 +252,4 @@ h1 { font: 400 5.6em/.92 var(--display); letter-spacing: -.012em; color: var(--c
 .pv1 .face { background: var(--sand); color: var(--crimson); } .pv1 .label { color: var(--gold); } .pv1 .small { color: var(--muted); }
 .pv2 .face { background: var(--card); color: var(--crimson); border-top: .3em solid var(--crimson); } .pv2 .label { color: var(--gold); } .pv2 .small { color: var(--muted); }
 .pv3 .face { background: var(--crimson-deep); color: #fff; } .pv3 .label, .pv3 .small { color: #f0c3c6; }
-@media (prefers-reduced-motion: reduce) { .sq.morph { transition: none; } .sq.focus .more { animation: none; } .world { transition: none; } .float, .deco { animation: none; } .sq.snap { transition: none; } .face { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sq.sat { transition: none; } .sq.morph { transition: none; } .sq.focus .more { animation: none; } .world { transition: none; } .float, .deco { animation: none; } .sq.snap { transition: none; } .face { transition: none; } }
