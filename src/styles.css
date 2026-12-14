@@ -143,10 +143,10 @@ h1 { font: 400 5.6em/.92 var(--display); letter-spacing: -.012em; color: var(--c
 .rule { border-top: 1px solid currentColor; opacity: .3; margin-top: auto; }
 .rule + .small { margin-top: 0; }
 
-.sq-work { --x: .115; --y: .25; --s: 14.4; --fx: 7px; --fy: -9px; --fr: .6deg; --fd: 11s; --fl: -3s; }
+.sq-work { --x: .80; --y: .31; --s: 14.4; --fx: 7px; --fy: -9px; --fr: .6deg; --fd: 11s; --fl: -3s; }
 .sq-work .face { background: #a8212f; color: #fff; }
 .sq-work .label { color: rgba(255,255,255,.8); }
-.sq-web { --x: .80; --y: .31; --s: 15.3; --fx: -8px; --fy: 7px; --fr: -.5deg; --fd: 13s; --fl: -6s; }
+.sq-web { --x: .135; --y: .75; --s: 15.3; --fx: -8px; --fy: 7px; --fr: -.5deg; --fd: 13s; --fl: -6s; }
 .sq-web .face { background: var(--sand); color: var(--crimson); }
 .sq-web .label { color: var(--gold); }
 .sq-web .small { color: var(--muted); }
@@ -155,7 +155,7 @@ h1 { font: 400 5.6em/.92 var(--display); letter-spacing: -.012em; color: var(--c
 .sq-about .label { color: var(--gold); }
 .sq-about .title { font-size: 1.85em; }
 .sq-about .small { color: var(--muted); }
-.sq-resume { --x: .135; --y: .75; --s: 13.4; --fx: 6px; --fy: 8px; --fr: -.6deg; }
+.sq-resume { --x: .115; --y: .25; --s: 13.4; --fx: 6px; --fy: 8px; --fr: -.6deg; }
 .sq-resume .face { background: var(--card); color: var(--crimson); border-top: .3em solid var(--crimson); }
 .sq-resume .label { color: var(--gold); }
 .sq-resume .small { color: var(--muted); }
@@ -170,7 +170,7 @@ h1 { font: 400 5.6em/.92 var(--display); letter-spacing: -.012em; color: var(--c
 .nest i:nth-child(1) { left: 0; top: 0; } .nest i:nth-child(2) { left: .9em; top: .6em; } .nest i:nth-child(3) { left: 1.8em; top: 1.3em; }
 
 /* tiny drifting squares, decoration only */
-.deco { position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); width: var(--w); aspect-ratio: 1; will-change: transform; }
+.deco { position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); width: var(--w); aspect-ratio: 1; will-change: transform; pointer-events: none; }
 /* Clear squares: windows of glass that show the background sharp, against the blur around them. */
 .deco.clear { background: transparent; border: 1px solid rgba(255, 255, 255, .85); overflow: hidden;
   box-shadow: 0 .7em 1.8em rgba(120, 40, 45, .16), inset 0 0 0 1px rgba(255, 255, 255, .25); }
@@ -222,7 +222,7 @@ h1 { font: 400 5.6em/.92 var(--display); letter-spacing: -.012em; color: var(--c
   .sq { width: min(calc(var(--s) * 1em), 31cqh, 31cqw); height: min(calc(var(--s) * 1em), 31cqh, 31cqw); }
   .sq.focus .face { padding: 1.6em 1.4em; }
   .face { overflow: hidden; }
-  .sq-work { --x: .2; --y: .19; } .sq-web { --x: .8; --y: .21; } .sq-resume { --x: .2; --y: .81; }
+  .sq-work { --x: .8; --y: .21; } .sq-web { --x: .2; --y: .81; } .sq-resume { --x: .2; --y: .19; }
   .sq-hello { --x: .8; --y: .81; }
   .sq { --s: 15.6; }
   .sq-about, .sq-hello, .sq-resume { --s: 14.4; }
@@ -237,8 +237,7 @@ h1 { font: 400 5.6em/.92 var(--display); letter-spacing: -.012em; color: var(--c
 /* ── Project squares: small satellites clustered around the Projects card ── */
 .sq.sat:not(.focus) { width: calc(var(--s) * 1em); height: calc(var(--s) * 1em); }
 /* Project squares glide to new spots and trail softly behind the Projects card when it is dragged. */
-.sq.sat { transition: left .9s cubic-bezier(.45, .05, .25, 1), top .9s cubic-bezier(.45, .05, .25, 1); }
-.sq.sat.dragging { transition: none; }
+.sq.sat { transform: translate(-50%, -50%) translate(var(--dx, 0px), var(--dy, 0px)) translate(var(--lx, 0px), var(--ly, 0px)); }
 .sq.sat .title { font-size: 1.85em; overflow-wrap: normal; word-break: normal; hyphens: manual; }
 .sq.sat.longword:not(.focus) .title { font-size: 1.1em; }
 .sq.sat:not(.focus) .face { padding: .85em; gap: .35em; }
